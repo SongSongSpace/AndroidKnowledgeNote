@@ -33,6 +33,10 @@
 - **介质访问控制（MAC）。** 共享信道上，介质访问规则协调各端何时发送。半双工链路的两端只能轮流发送。共享半双工以太网使用 CSMA/CD，可能发生碰撞，检测到碰撞后退避重试。全双工点到点以太网两端可同时发送。
 - **MAC 地址。** 以太网帧的源和目的地址用于链路上的交付。按规则分配的全局 EUI‑48 追求全局唯一，局部管理的地址只在相应范围内协调。看到一个 MAC 地址时，不能据此认定它是设备永久标识。IPv4 如何得到下一跳的 MAC 地址，见 [[概念与机制/网络/TCP-IP模型#下一跳与地址解析|下一跳与地址解析]]。
 
+## 原摘录待核对
+
+原件第 61 行只有“存储信道”一词。待找到教材出处或具体例子，再确认它所指的传输场景。
+
 ## 来源
 
 核对日期 2026-11-26。七层模型和服务关系依据 [ITU-T X.200 §§5–7](https://www.itu.int/rec/T-REC-X.200-199407-I/en)。复用术语依据 [ITU-T Q.9 条目 0067–0069](https://www.itu.int/rec/dologin_pub.asp?id=T-REC-Q.9-198811-I%21%21PDF-E&lang=s&type=items)。以太网例子依据 [IEEE 802.3-2022](https://standards.ieee.org/ieee/802.3/10422/) 与 [ITU-T G.8020.3](https://www.itu.int/epublications/en/publication/itu-t-g-8020-3-2025-11-ethernet)。地址分配范围依据 [RFC 9542 §2.1](https://www.rfc-editor.org/rfc/rfc9542.html#section-2.1)。
