@@ -1,90 +1,20 @@
-#技术栈/WebRTC #RTP #网络传输
+# WebRTC 基本原理
 
-### 一、是什么？
+排查实时通话失败时，先确认断点在采集、协商、网络、加密还是媒体处理。WebRTC 是一套实时通信 API 和协议，浏览器通过 WebRTC API 调用，Android 应用也可集成原生实现。视频通话、语音和任意应用数据可使用同一套建连机制。核对日期 2026-11-30。[W3C WebRTC](https://www.w3.org/TR/webrtc/) · [RFC 8825](https://www.rfc-editor.org/rfc/rfc8825.html)。
 
-WebRTC 是 Web Real-Time Communication，是一个支持**浏览器**、**移动应用**和**桌面应用**进行实时通信的平台，通常用于**视频通话**、**语言聊天**和**P2P文件分享**等场景。
+## 从采集到传输
 
-**不是**：单一协议。
-**是**：包含**媒体采集**、**编解码**、**网络传输**、**加密**等全套技术和标准的技术栈。整合在 50 多项 RFC 中。
+1. **采集与轨道。** 摄像头、麦克风、屏幕分别提供媒体源，由采集 API 交给本地轨道。先检查权限和源是否有输出，再检查轨道是否被加入连接、方向是否符合预期。浏览器与 Android 对象入口见 [[概念与机制/RTC/WebRTC媒体采集对象]]、[[概念与机制/RTC/WebRTC Android Native API]]。
+2. **信令与协商。** 应用自行选择信令承载并交换 Offer/Answer 与 ICE 候选。SDP 描述媒体段、方向、编解码器和传输参数。浏览器基线见音频 Opus/G.711 和视频 VP8/H.264 的规范要求，实际协商结果看双方 SDP；VP9 等能力随实现和构建变化。见 [[概念与机制/RTC/WebRTC SDP]]、[[概念与机制/RTC/RTC信令与建连流程]]。[RFC 7874](https://www.rfc-editor.org/rfc/rfc7874.html) · [RFC 7742](https://www.rfc-editor.org/rfc/rfc7742.html)。
+3. **网络路径。** ICE 收集并检查候选对，需要时 STUN 获得反射地址，TURN 提供中继。媒体通常经 UDP 路径，TURN 客户端到服务器可以按部署走其他受支持的传输；信令走 TCP 也不能推断媒体走 TCP。见 [[概念与机制/网络/NAT]]、[[概念与机制/网络/NAT穿透]]。[RFC 8445](https://www.rfc-editor.org/rfc/rfc8445.html)。
+4. **媒体与数据。** RTP 承载媒体，RTCP 提供控制和反馈，DTLS-SRTP 协商密钥以保护媒体。DataChannel 则用 SCTP over DTLS，可按通道配置有序性和部分可靠性，延迟仍取决于网络和拥塞。若经 SFU 或 MCU，需确认 DTLS-SRTP 的实际端点；到服务器的跳段加密本身不提供跨服务器的应用端到端加密。[RFC 8825](https://www.rfc-editor.org/rfc/rfc8825.html) · [RFC 8831](https://www.rfc-editor.org/rfc/rfc8831.html)。
 
-### 二、涵盖范围
+## Android 权限与硬件
 
-#### 媒体采集
+按采集路径判断权限。摄像头与录音用到时分别声明并请求 `CAMERA`、`RECORD_AUDIO`；网络通信声明 `INTERNET`，按普通权限处理。音频路由、设置和蓝牙按具体 API 核对，不能把 `MODIFY_AUDIO_SETTINGS` 当作每条媒体路径统一的运行时授权。抓屏经系统 MediaProjection 授权，见 [[操作与方案/媒体采集/Android抓屏方案]]。把摄像头或 OpenGL ES 特性设为必需会影响设备筛选，应根据应用的实际必需能力声明。原生 SDK 版本、硬件编解码和设备覆盖待项目验证。[运行时权限](https://developer.android.com/training/permissions/requesting) · [uses-feature](https://developer.android.com/guide/topics/manifest/uses-feature-element)。
 
-摄像头、麦克风、屏幕捕获
+## 继续定位与扩展
 
-#### 音视频编解码
+先对照连接状态和 ICE 路径，再查选中的编解码器、发送/接收轨道、码率和丢包，最后检查渲染或音频播放。音频处理可进一步查 AEC、NS 与抖动缓冲（如 libwebrtc NetEQ），视频再查拥塞控制与带宽适配。重连、跨平台信令、SFU/MCU 拓扑和业务数据通道属于各项目须另行验证的设计。
 
-Opus、VP8/VP9/H.264
-
-#### 网络传输
-
-RTP/SRTP、SCTP、UDP/TCP
-
-#### NAT 穿透
-
-ICE、STUN、TURN
-
-#### ==信令协商==
-
-SDP Offer/Answer 交换 [RTC-WebRTC SDP详解](WebRTC%20SDP.md)
-
-#### 安全加密
-
-DTLS-SRTP 默认加密所有媒体流
-
-#### 数据通道 
-
-RTCDataChannel 双向低延迟数据传输
-
-### 三、基础
-
-1、WebRTC 核心对象模型（Android Native API）[RTC-Android Native API](WebRTC%20Android%20Native%20API.md)
-
-2、==信令与连接建立流程== [RTC-信令与建立连接流程](RTC%E4%BF%A1%E4%BB%A4%E4%B8%8E%E5%BB%BA%E8%BF%9E%E6%B5%81%E7%A8%8B.md)
-
-3、NAT 穿透三件套（ICE / STUN / TURN）[网络-NAT](../%E7%BD%91%E7%BB%9C/NAT.md) [网络-NAT穿透 Hole Puching 技术](../%E7%BD%91%E7%BB%9C/NAT%E7%A9%BF%E9%80%8F.md)
-
-4、Android 权限与硬件适配
-
-	权限：必须申请 CAMERA、RECORD_AUDIO、INTERNET、MODIFY_AUDIO_SETTINGS 等权限。
-	硬件要求：在 Manifest 中声明对 摄像头 和 OpenGL ES 2.0 的硬性要求。
-
-5、媒体轨道管理与生命周期
-
-6、 连接状态与错误处理
-
-7、编解码器协商与带宽适配
-
-8、数据通道（DataChannel）的应用
-
-9、WebRTC 协议栈底层原理
-
-10、媒体服务器与 SFU/MCU 架构
-
-11、跨平台互通与信令协议
-
-12、前沿方向
-
-- **WebAssembly + WebRTC**：在 Web 端以 Wasm 运行音视频处理逻辑，降低 CPU 占用。
-- **WebTransport**：支持可靠与非可靠传输的新一代协议，被视为 WebRTC 数据通道的补充。
-- **WebCodecs**：为开发者提供更细粒度的编解码控制接口。
-
-### 四、架构总览图
-
-```text
-┌─────────────────────────────────────────────────────┐
-│                    扩展层（了解）                      │
-│  SFU/MCU 架构 │ 信令协议选型 │ Wasm/WebTransport     │
-├─────────────────────────────────────────────────────┤
-│                    进阶层（深入）                      │
-│  协议栈原理 │ 音频引擎(AEC/NS/NetEQ) │ 视频引擎(拥塞控制)│
-├─────────────────────────────────────────────────────┤
-│                    实践层（熟练）                      │
-│  轨道管理 │ 状态机与重连 │ 编解码协商 │ DataChannel    │
-├─────────────────────────────────────────────────────┤
-│                    基础层（必备）                      │
-│  PeerConnectionFactory │ RTCPeerConnection           │
-│  信令流程(SDP/ICE) │ STUN/TURN/ICE │ Android 权限     │
-└─────────────────────────────────────────────────────┘
-```
+WebCodecs 提供较底层的编解码接口，WebTransport 面向客户端与服务器的流和数据报；它们各有部署和浏览器支持条件。Wasm 可用来承载自定义处理逻辑，性能收益需按实现和负载测量。[WebCodecs](https://www.w3.org/TR/webcodecs/) · [WebTransport](https://www.w3.org/TR/webtransport/)。
