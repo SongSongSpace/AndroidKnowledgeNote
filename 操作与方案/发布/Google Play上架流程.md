@@ -1,111 +1,24 @@
 # Google Play 上架流程
-> 新包上架 + 老包迭代完整经验 | 2026-04-15 | #发布 #GP #运维
 
-## 🎯 两大场景
+准备首次上架或更新时，先确认账号是否有 Production 权限、产物能否覆盖安装、申报是否反映当前版本，以及审核通过后何时发布。以下为 Play Console 官方流程，核对日期 2026-11-30。
 
-| 场景   | 核心区别                         |
-| ---- | ---------------------------- |
-| 新包上架 | 需注册账号、准备全套素材、配置GP/Firebase连接 |
-| 老包迭代 | 仅需传新包、更新版本说明，无需重复填写商店信息      |
+## 首次发布前
 
-## 🔧 新包上架完整流程
+1. 注册相应类型的开发者账号并完成要求的身份验证。注册指南列出一次性 25 美元费用。创建应用前确认生产 `applicationId`，发布后的既有应用继续沿用原包名。准备图标、截图、说明、应用内容申报及隐私政策；按 Console 要求处理内容分级、数据安全、广告、审核访问和国家/地区。测试环境、生产环境以及属同一应用的配置要分别核对。[注册账号](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) · [创建与发布](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en)。
+2. 生成用上传密钥签名的 AAB，配置 Play App Signing。上传密钥与 Play 向设备交付 APK 使用的签名密钥用途不同，分别记录证书及托管方。上传密钥丢失时，可按 Play App Signing 流程请求重置。Play 根据 AAB 向设备生成优化 APK。2021 年 8 月前创建的旧应用按官方列出的 APK 例外核对。Firebase 或 `google-services.json` 只按项目实际使用的集成配置。[应用签名](https://developer.android.com/studio/publish/app-signing) · [发布包要求](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en)。
+3. 检查版本号、目标 API 和申报。2026-08-31 起官方规则为普通移动应用新包及更新目标 API 36 或更高，Wear OS 与 Automotive 为 35，TV 与 XR 为 34。既有应用对新用户的可见性有单独门槛，提交前还需看该账号的 Console 通知与设备类别。[目标 API 要求](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)。
 
-### 阶段一：开发侧准备
+## 选择测试轨道和提交 Production
 
-| 事项 | 说明 |
-|------|------|
-| 包名 | 全局唯一，一旦确定不可更改 |
-| 应用图标 | 适配各分辨率，符合GP规范 |
-| 环境/风格 | 区分生产/测试环境配置 |
-| google-service.json | 绑定GP服务（如推送、统计） |
-| Firebase连接 | 若需Firebase，在Firebase控制台与GP建立关联 |
+- **Internal testing** 供小范围验证生产构建。发布轨道版本、加入测试账号或群组，并把 opt-in 链接交给测试者。首次发布或部分账号的审核和传播需要时间。
+- **Closed testing** 供指定测试者验证。对 2023-11-13 后创建的个人账号，官方要求申请 Production 时至少 12 名测试者已连续加入 14 天，满足后还要提交生产权限申请。原笔记的 20 人是旧口径。组织账号按实际控制台和产品规则核对。
+- **Open testing** 适合公开扩大测试范围。受新个人账号要求的应用获得 Production 权限后才能使用这个轨道，公测本身并非每次发布必经。
+- **Production** 选择国家/地区和要发布的构建，写版本说明，检查 Publishing overview 并送审。首次发布后续状态以控制台为准，首次发布不支持管理式发布，也不能选择灰度百分比。既有应用更新可按适用条件使用管理式发布与分阶段放量。审核时长以控制台状态为准，官方说明某些账号可能需要七天或更久。[测试轨道](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) · [新个人账号测试要求](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) · [推出版本](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en) · [发布状态](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en)。
 
-### 阶段二：市场侧准备
+## 更新旧包与处理异常
 
-| 事项 | 说明 |
-|------|------|
-| 注册账号 | GP开发者账号，一次性$25 |
-| 准备素材 | 图标、截图、功能图、视频、描述、隐私政策 |
+- 旧包沿用包名和签名关系，使用比既有发布版本更高且未使用过的 `versionCode`。上传符合要求的产物，复核设备与升级路径，更新受该版本影响的商店资料和声明。启用代码优化时按发布变体归档映射，见 [[操作与方案/Android/R8混淆与崩溃堆栈还原]]。
+- 原笔记记录了测试者点击下载出现 **Item Not Found** 的线索，未附控制台状态或回执。可先核对当前 Play 登录账号、白名单或群组、opt-in、轨道是否发布，以及设备兼容和传播状态。逐项排除后再归因，审核未完成只是可能性之一。
+- 审核被拒时先查政策状态和 Publishing overview，确认受影响的构建、商店资料或声明后修正和重新送审。根据控制台提示处理旧的在审变更。详见 [[故障与复盘/发布/Google Play审核被拒经验汇总]]。[审核及发布控制](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en)。
 
-### 阶段三：内测（Internal Testing）
-
-**特点**：
-- 仅测试列表中的用户可通过商店链接下载
-- 审核快（几小时）
-- 优先传 **AAB** 格式（GP会为不同设备生成优化APK）
-
-**操作步骤**：
-1. GP Console → Internal Testing → 上传AAB
-2. 等待审核通过
-3. How testers join your test → Copy Link
-4. 添加测试账号列表
-
-**常见障碍**：
-> 只发布了internal testing，显示unreviewed。通过链接访问有“接受成为测试者”面板，但点击“Download it from Google Play”后显示Item Not Found。
-> 
-> **原因**：审核尚未完全生效，或账号未加入测试列表。等待审核完成 + 确认账号已添加。
-
-### 阶段四：封闭测试（Closed Testing）
-
-| 要点 | 说明 |
-|------|------|
-| 个人开发者 | **强制**：20人 + 连续14天真实测试 |
-| 企业开发者 | 不强制 |
-| 目的 | 收集真实用户反馈，满足GP政策要求 |
-
-### 阶段五：公测（Open Testing）
-
-| 要点 | 说明 |
-|------|------|
-| 用户范围 | 任何用户均可通过商店链接下载 |
-| 审核时长 | 约1-2天 |
-| 用途 | 扩大测试范围，验证稳定性 |
-
-### 阶段六：正式发布
-
-**关键配置**：
-
-| 配置项 | 说明 |
-|------|------|
-| 包格式 | **必须用AAB** |
-| 国家/地区 | 选择发布范围 |
-| 内容分级 | 填写问卷，获取分级结果 |
-| 数据安全表单 | 声明数据收集和使用方式 |
-| 应用签名 | 自行管理 或 GP管理（推荐GP托管） |
-| 分阶段发布 | 支持灰度发布（如10% → 50% → 100%） |
-
-**审核时长**：1-7天
-
-### 阶段七：审核被拒处理
-
-1. 查看GP Console中的审核反馈
-2. 根据反馈修改代码/配置
-3. 停用当前被拒版本
-4. 提交新版本重新审核
-
-## 🔧 老包迭代流程
-
-| 步骤 | 说明 |
-|------|------|
-| 1 | 修改versionCode（唯一递增） |
-| 2 | 打包新AAB |
-| 3 | GP Console → 选择应用 → Production / Testing渠道 |
-| 4 | 上传新包，填写版本更新说明 |
-| 5 | 提交审核 |
-
-**注意**：不需要重新填写商店列表、内容分级、数据安全表单等（除非有变更）。
-
-## 📝 核心概念
-
-| 概念 | 说明 |
-|------|------|
-| versionCode | 系统识别内部版本标识，必须唯一递增 |
-| AAB | Android App Bundle，GP推荐格式，可动态生成优化APK |
-| 分阶段发布 | 灰度发布，逐步放量，降低风险 |
-
-## ⚠️ 注意事项
-1. 包名一旦确定无法修改，立项时谨慎选择
-2. 签名密钥（.jks）务必备份，丢失无法更新应用
-3. 个人开发者必须完成封闭测试（20人/14天）才能申请正式发布
-4. Internal Testing的“Item Not Found”通常是审核未完成，耐心等待
-5. 正式发布前确保数据安全表单和内容分级已填写完整
+本文已核对官方流程和原有经验线索，账号界面和真实发布结果待具体应用验证。
