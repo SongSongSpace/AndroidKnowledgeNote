@@ -1,105 +1,21 @@
-#状态/已完成 #OSI模型/应用层协议
+# SSDP 与 UPnP
 
-# SSDP 与 UPnP 协议笔记
+为什么收到了 SSDP 的 200 响应，应用还不知道设备能不能投屏？SSDP 只完成 UPnP 的发现阶段，返回设备或服务的标识和描述地址。可执行的服务动作还要从 XML 描述与服务规范核对。核对日期 2026-11-30。[OCF UPnP Device Architecture 2.0](https://openconnectivity.org/upnp-specs/UPnP-arch-DeviceArchitecture-v2.0-20200417.pdf)。
 
-> 简单服务发现协议 + 通用即插即用 | 2026-04-15 | #网络协议 #SSDP #UPnP #设备发现
+## 从发现到服务
 
-## 🎯 核心概念
+UPnP 设备先寻址（例如 DHCP 或自动配置本地地址）。控制点经 SSDP 发现，按 `LOCATION` 获取描述 XML，继续查服务列表、控制端点和事件订阅端点。以 UPnP 架构为例，SOAP 用于动作调用，GENA 用于事件，某些设备另提供展示页。这个架构可以用于电视、路由器网关、打印机或家居设备，但各设备仍需公布对应服务，端口映射也要求网关提供相应服务。
 
-| 协议 | 全称 | 作用 |
-|------|------|------|
-| **UPnP** | Universal Plug and Play | 设备无缝连接和互操作的整套架构 |
-| **SSDP** | Simple Service Discovery Protocol | UPnP 的核心组件，负责设备发现 |
+## 主动搜索与被动公告
 
-**一句话**：SSDP 是 UPnP 用来「找设备」的协议。
+IPv4 的 SSDP 组播地址是 `239.255.255.250:1900`，以下从同一可达网络上的控制点观察。
 
-## 📝 UPnP 架构层次
+- **主动搜索。** 控制点向保留组发送 UDP `M-SEARCH`。头部 `MAN: "ssdp:discover"` 表示搜索，`ST` 选择搜索目标，例如 `upnp:rootdevice`，`MX` 表示设备对组播搜索延迟响应的时间窗口。报文用 CRLF，最后有空行。UPnP 2.0 也定义了向已知设备发起的单播搜索。
+- **搜索响应。** 匹配设备向请求的源地址和端口单播 UDP 响应，起始行使用 HTTP 风格的 `HTTP/1.1 200 OK`，并返回 `ST`、`USN`、`LOCATION`、`CACHE-CONTROL` 等。真正取设备描述时才向该 URL 发起 HTTP 请求。
+- **被动公告。** 设备向组播组发送 `NOTIFY`，通过 `NTS` 区分 `ssdp:alive`、`ssdp:byebye`、`ssdp:update`。设备突然断电时可能收不到离线公告，按缓存有效期清理。去重时考虑同一设备可能有多条设备与服务公告。
 
-| 层次 | 协议/技术 | 作用 |
-|------|----------|------|
-| 寻址 | DHCP / AutoIP | 设备获取 IP 地址 |
-| **发现** | **SSDP** | 设备加入网络，控制点寻找设备 |
-| 描述 | XML | 获取设备能力详情 |
-| 控制 | SOAP | 调用设备动作 |
-| 事件 | GENA | 监听设备状态变化 |
-| 展示 | HTML | 提供 Web 控制界面 |
+## Android 观察顺序
 
-## 📝 SSDP 核心机制
+用 `DatagramSocket` 等收发搜索和单播响应。要被动接收 Wi‑Fi 组播，应确认加入组播组、绑定的网络接口及 Wi‑Fi 过滤行为。需要 `WifiManager.MulticastLock` 时声明 `CHANGE_WIFI_MULTICAST_STATE`，在接收范围内持有并于取消或关闭时释放。该锁控制 Wi‑Fi 组播过滤，单播搜索响应不因此变为组播。检查客户端隔离、网络权限和描述 URL 可达性。原组播锁示例的目标设备行为待核对。[Android 权限参考](https://developer.android.com/reference/android/Manifest.permission#CHANGE_WIFI_MULTICAST_STATE)。
 
-### 消息类型
-
-| 消息 | 方向 | 说明 |
-|------|------|------|
-| `M-SEARCH` | 控制点 → 组播 | 主动搜索网络中设备 |
-| `NOTIFY` | 设备 → 组播 | 设备上线/下线通知 |
-| `HTTP 200 OK` | 设备 → 控制点 | 单播响应 M-SEARCH |
-
-### 组播地址
-
-| 参数 | 值 |
-|------|-----|
-| 组播地址 | `239.255.255.250` |
-| 端口 | `1900` |
-| 协议 | UDP |
-
-### 消息示例
-
-```http
-M-SEARCH * HTTP/1.1
-HOST: 239.255.255.250:1900
-MAN: "ssdp:discover"
-MX: 3
-ST: upnp:rootdevice
-```
-### 📝 SSDP 工作流程
-```text
-1. 设备上线
-   └── 发送 NOTIFY（组播）→ 通知所有控制点
-
-2. 控制点搜索
-   └── 发送 M-SEARCH（组播）→ 询问谁在线
-
-3. 设备响应
-   └── 发送 HTTP 200 OK（单播）→ 告诉控制点自己的信息
-
-4. 设备下线
-   └── 发送 NOTIFY with ssdp:byebye
-```
-
-### 🔑 核心要点
-|要点|	说明|
-|--- | --- |
-|无中心服务器	|完全去中心化的设备发现|
-|组播通信	|一发多收，无需预先知道对方地址|
-|即插即用	|设备上线自动通知，无需手动配置|
-|基于 |HTTP/UDP	SSDP 使用 UDP 组播，响应和描述使用 HTTP|
-
-### 📝 典型应用场景
-|场景|	说明|
-|---| ---|
-|智能电视投屏	|手机发现电视设备|
-|打印机发现	|电脑自动发现网络打印机|
-|路由器管理	|通过 UPnP 自动端口映射|
-|智能家居	|发现灯泡、插座、音箱|
-
-### 📝 与 Android 的关系
-|组件	|说明|
-|---| ---|
-|android.net.wifi	|WiFi 管理，组播锁|
-|MulticastLock	|接收组播包需要申请|
-|DatagramSocket	|UDP 收发 SSDP 消息|
-|HttpURLConnection	|获取设备描述 XML|
-
-### Android 组播锁示例
-```java
-WifiManager wifi = (WifiManager) getSystemService(WIFI_SERVICE);
-MulticastLock lock = wifi.createMulticastLock("ssdp");
-lock.acquire();  // 获取组播锁
-// 收发 SSDP 消息...
-lock.release();  // 释放
-```
-
-### 🔑 关联笔记
-[[Lighthouse - 状态驱动的网络设备搜索](../../%E9%A1%B9%E7%9B%AE%E4%B8%8E%E4%BA%A7%E5%93%81/%E5%BC%80%E6%BA%90%E9%A1%B9%E7%9B%AE/Lighthouse%E5%B1%80%E5%9F%9F%E7%BD%91%E8%AE%BE%E5%A4%87%E6%90%9C%E7%B4%A2%E5%BA%93.md)]
-
-[[AndroidSearchView - 官方搜索示例](../../%E9%A1%B9%E7%9B%AE%E4%B8%8E%E4%BA%A7%E5%93%81/%E5%BC%80%E6%BA%90%E9%A1%B9%E7%9B%AE/AndroidSearchView%E5%AE%98%E6%96%B9%E7%A4%BA%E4%BE%8B.md)]
+设备发现客户端案例见 [[项目与产品/开源项目/Lighthouse局域网设备搜索库]]。若搜索结果要展示在界面，可继续查 [[项目与产品/开源项目/AndroidSearchView官方示例]]。
