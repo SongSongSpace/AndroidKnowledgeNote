@@ -102,4 +102,4 @@ lock.release();  // 释放
 ### 🔑 关联笔记
 [[Lighthouse：Android 局域网设备发现库]]
 
-[[AndroidSearchView - 官方搜索示例](../../02_UI%20与交互/02_代码片段与实践/UI-AndroidSearchView使用与实践.md)]
+[[UI-AndroidSearchView使用与实践|AndroidSearchView - 官方搜索示例]]
