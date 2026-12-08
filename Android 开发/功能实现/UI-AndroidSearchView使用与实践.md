@@ -1,6 +1,6 @@
 # AndroidSearchView - 官方搜索示例
 
-> Google 官方架构组件示例中的搜索实现 | 2026-04-15 | #开源项目 #搜索 #官方示例
+> Google 官方架构组件示例中的搜索实现 | 2026-04-15 | #开源项目
 
 ## 🔗 项目地址
 https://github.com/android/architecture-components-samples/tree/main/GithubBrowserSample

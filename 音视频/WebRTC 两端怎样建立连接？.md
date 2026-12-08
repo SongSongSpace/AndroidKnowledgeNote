@@ -1,5 +1,7 @@
 # WebRTC 两端怎样建立连接？
 
+#信令
+
 两个人打开通话页面，应用已经知道要把谁和谁连在一起。接下来，两端还需要商定发什么媒体、找到一条能传数据的路径，并建立加密传输。WebRTC 提供连接和媒体处理能力，应用负责把建连消息送到对端。 [WebRTC 建连指南](https://webrtc.org/getting-started/peer-connections)
 
 ## 先交换什么？

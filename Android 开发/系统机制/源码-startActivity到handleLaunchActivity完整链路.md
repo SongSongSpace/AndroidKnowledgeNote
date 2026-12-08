@@ -1,5 +1,5 @@
 # startActivity → handleLaunchActivity 完整链路
-> 跨进程启动Activity的核心流程 | 2026-04-10 | #AMS #IPC #四大组件
+> 跨进程启动Activity的核心流程 | 2026-04-10
 
 ## 🎯 核心路径
 startActivity() → Instrumentation → (IPC) → AMS → (IPC) → ApplicationThread → ActivityThread → handleLaunchActivity()
