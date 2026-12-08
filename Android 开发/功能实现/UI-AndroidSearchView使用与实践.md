@@ -28,13 +28,4 @@ Google 官方的 Architecture Components 示例项目，展示 MVVM + LiveData +
 
 ## 🔑 防抖实践
 
-Repository 层：防抖 + 切换取消
-```java
-Observable<Resource<List<Repo>>> searchRepos(String query) {
-    return Observable.just(query)
-        .debounce(500, TimeUnit.MILLISECONDS)   // 防抖 500ms
-        .filter(text -> !text.isEmpty())
-        .distinctUntilChanged()                 // 去重
-        .switchMap(this::searchGithub)          // 自动取消旧请求
-        .observeOn(AndroidSchedulers.mainThread());
-}
+把搜索框的连续输入交给同一条流处理。怎样等待输入停顿、切换旧请求，以及怎样让取消传到底层调用，见 [[搜索输入变化时，怎样切换请求？]]。

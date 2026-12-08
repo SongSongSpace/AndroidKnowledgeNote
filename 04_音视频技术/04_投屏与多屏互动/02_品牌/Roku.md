@@ -43,29 +43,9 @@
 
   
 
-建立自定义Socket连接（m3u格式视频）
+建立自定义 Socket 连接（m3u 格式视频）
 
-- 在后台线程池中，尝试建立 TCP Socket连接。成功，进入下一步。
-- 启动两个后台任务。
-
-- startCastCommandThread: 监听一个 LinkedBlockingDeque (指令队列)，循环地从中取出 JSON 指令并写入 castSocket 的输出流。
-- startReceiveStateThread: 持续读取 castSocket 的输入流，接收 Roku Receiver 发回的执行结果。
-
-  
-
-发送投屏指令
-
-- 构建包含多个字段的JSONObject。
-- 将 JSON 对象放入指令队列。
-
-  
-
-接收指令回执
-
-- startReceiveStateThread读取返回的数据。
-- 解析 JSON。
-
-  
+- 在后台线程池中尝试建立 TCP Socket 连接。连接成功后，启动发送指令和接收回执的任务。[[指令发送和回执接收怎样分工？|指令队列与回执处理]]
 
 播放控制
 
