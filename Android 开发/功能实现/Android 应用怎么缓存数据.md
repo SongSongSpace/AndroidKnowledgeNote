@@ -4,7 +4,7 @@
 
 ## 复用接口响应：OkHttp
 
-为 OkHttp 客户端配置磁盘缓存目录和容量，再把这个客户端交给 Retrofit。之后发起符合缓存条件的请求时，OkHttp 会根据请求和响应的缓存规则决定能否直接复用响应。响应过期时，如果服务器提供了校验信息，可以先向服务器验证；内容未变就继续用本地副本。[OkHttp 缓存说明](https://square.github.io/okhttp/features/caching/)
+为 OkHttp 客户端配置磁盘缓存目录和容量，再把这个客户端交给 Retrofit。之后发起符合缓存条件的请求时，OkHttp 会根据请求和响应的缓存规则决定能否直接复用响应。响应过期时，如果服务器提供了校验信息，可以先向服务器验证；内容未变就继续用本地副本。[OkHttp 缓存说明](https://raw.githubusercontent.com/square/okhttp/master/docs/features/caching.md)
 
 ## 保存可查询的数据：Room
 

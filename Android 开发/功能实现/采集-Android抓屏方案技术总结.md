@@ -85,7 +85,7 @@ VirtualDisplay vd = projection.createVirtualDisplay(
 ### Android 12 / 12L（API 31/32）— 缩放与 Surface 对齐
 
 - 12L 起，捕获内容渲染到 Surface 时，系统会等比例缩放至 Surface 尺寸，**不再拉伸填充**。若 Surface 宽高比与屏幕不一致，输出将出现 letterbox 黑边。
-- **对策**：使用 `WindowMetrics` 获取真实屏幕尺寸，Surface 宽高比与屏幕保持一致[](https://developer.android.com/media/grow/media-projection?authuser=002&hl=bn#2)。
+- **对策**：使用 `WindowMetrics` 获取真实屏幕尺寸，Surface 宽高比与屏幕保持一致。 [Android MediaProjection 尺寸与 Surface](https://developer.android.com/media/grow/media-projection)
 ### Android 14（API 34）— 最密集的破坏性变更
 
 **变更 1：每会话同意**
@@ -134,7 +134,7 @@ Android 14 QPR2 引入、15 正式稳定：支持仅捕获**单个应用窗口**
 
 必须注册 `MediaProjection.Callback` 并实现 `onStop()`。系统在以下场景会撤销 Token：
 
-- 用户在 Quick Settings 中手动停止投射[](https://developer.android.google.cn/media/platform/av-capture?%3Bauthuser=1&authuser=1&hl=en#1)；
+- 用户在 Quick Settings 中手动停止投射。 [Android 音视频捕获指南](https://developer.android.com/media/platform/av-capture)
 - Android 15+ 锁屏启用时自动停止；
 - 源应用进程被系统回收。
 
@@ -149,7 +149,7 @@ public void onStop() {
 }
 ```
 
-未注册回调的应用不会崩溃，但会**持续录制黑帧或静音流**，造成内存和 CPU 浪费[](https://developer.android.google.cn/media/platform/av-capture?%3Bauthuser=1&authuser=1&hl=en#1)。
+会话停止后，应在回调里停止录制并释放资源。若继续录制，可能只得到黑帧或静音。以 Android 14 或更高版本为目标时，创建虚拟显示前未注册回调会触发 `IllegalStateException`。 [Android 音视频捕获指南](https://developer.android.com/media/platform/av-capture) · [MediaProjection API](https://developer.android.com/reference/android/media/projection/MediaProjection)
 
 ## 六、抓屏方案选型矩阵
 
@@ -159,7 +159,7 @@ public void onStop() {
 |MediaProjection + VirtualDisplay|API 21+|用户授权 + 前台服务|非静默|应用内截屏/录屏|
 |`ScreenCapture` 系统 API|API 36+|system/signature|静默|系统级截图（OEM/系统应用）|
 |Root + `screencap`|全版本|Root|静默|定制 ROM、企业 MDM|
-|`DevicePolicyManager.setScreenCaptureDisabled`|API 21+|Device Admin|—|企业策略禁用截屏[](https://developer.android.google.cn/media/platform/av-capture?%3Bauthuser=1&authuser=1&hl=en#1)|
+|`DevicePolicyManager.setScreenCaptureDisabled`|API 21+|Device Admin|—|企业策略禁用截屏 [Android 设备管理 API](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#setScreenCaptureDisabled%28android.content.ComponentName,%20boolean%29)|
 
 ## 七、工程建议
 
