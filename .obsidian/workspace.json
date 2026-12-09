@@ -11,10 +11,14 @@
             "id": "e13d54517d487462",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "Android 开发/Android 开发速览.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "新标签页"
+              "title": "Android 开发速览"
             }
           }
         ]
@@ -76,7 +80,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 333.41796875
+    "width": 246.99609375
   },
   "right": {
     "id": "c17ece79b12d6a60",
